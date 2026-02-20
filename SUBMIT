@@ -1,0 +1,36 @@
+<?php
+include 'conn.php';
+
+$product_id = $_POST['product_id'];
+$qty = $_POST['qty'];
+$total_price = $_POST['total_price'];
+
+// Check stock
+$result = $conn->query("SELECT stocks FROM product WHERE product_id = $product_id");
+$row = $result->fetch_assoc();
+$currentStock = $row['stocks'];
+
+if ($qty > $currentStock) {
+    die("Not enough stock! Only $currentStock left.");
+}
+
+// Insert order
+$sql = "INSERT INTO orders (product_id, qty, total_price) 
+        VALUES ('$product_id', '$qty', '$total_price')";
+
+if ($conn->query($sql) === TRUE) {
+    
+    // Subtract stock
+    $updateStock = "UPDATE product 
+                    SET stocks = stocks - $qty 
+                    WHERE product_id = $product_id";
+    $conn->query($updateStock);
+
+    header("Location: ordered.html");
+    exit();
+} else {
+    echo "Error: " . $conn->error;
+}
+
+$conn->close();
+?>
